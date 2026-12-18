@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameVault - Play Free Games</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0e16;color:white;font-family:Arial,sans-serif}
+header{height:75px;background:#141927;border-bottom:1px solid #293149;display:flex;align-items:center;justify-content:space-between;padding:0 6%;gap:15px}
+.logo{font-size:27px;font-weight:900;color:#66a5ff}
+.logo span{color:white}
+nav{display:flex;gap:22px}
+nav button{background:none;border:0;color:#c3cce0;cursor:pointer;font-size:14px}
+nav button:hover{color:#66a5ff}
+.hero{padding:65px 7%;background:linear-gradient(120deg,#203d70,#1c1d3b,#0b0e16)}
+.hero h1{font-size:clamp(36px,6vw,60px);margin-bottom:14px}
+.hero h1 span{color:#66a5ff}
+.hero p{color:#c0c8dc;margin-bottom:25px}
+.search{width:min(500px,100%);padding:15px;background:#111827;color:white;border:1px solid #3c4c70;border-radius:9px;font-size:16px}
+main{padding:35px 7%;min-height:450px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px}
+.section-head h2{font-size:25px}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:30px}
+.filters button{background:#191f30;border:1px solid #303a52;color:#c8d0e3;padding:10px 16px;border-radius:25px;cursor:pointer}
+.filters button.active,.filters button:hover{background:#347ce5;color:white;border-color:#347ce5}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+.card{background:#171d2b;border:1px solid #29334a;border-radius:13px;overflow:hidden;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-5px);border-color:#66a5ff}
+.art{height:155px;display:grid;place-items:center;font-size:68px}
+.info{padding:16px}
+.info h3{margin-bottom:8px}
+.info p{font-size:13px;color:#aab5cc;min-height:30px}
+.info-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:15px}
+.play{color:#70adff;font-size:13px;font-weight:bold}
+.star{background:none;border:0;color:#ffc94f;font-size:24px;cursor:pointer}
+.empty{color:#aab5cc;padding:25px 0}
+footer{padding:30px;text-align:center;color:#8792a9;border-top:1px solid #293149;margin-top:40px}
+.modal{display:none;position:fixed;inset:0;background:#080a10f5;z-index:10;overflow:auto;padding:20px}
+.modal.open{display:block}
+.window{max-width:850px;margin:25px auto;background:#151b2a;border:1px solid #34405c;border-radius:15px;padding:22px}
+.gamehead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.actions{display:flex;gap:8px}
+.actions button,.action{padding:10px 14px;background:#347ce5;color:white;border:0;border-radius:7px;cursor:pointer}
+#gameArea{min-height:350px;background:#0c111c;border-radius:10px;display:grid;place-items:center;text-align:center;padding:20px}
+#controls{text-align:center;color:#aab5cc;margin-top:15px;line-height:1.7}
+canvas{max-width:100%;background:#101a22;border-radius:8px}
+.grid2048{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:min(350px,100%);margin:15px auto}
+.tile{aspect-ratio:1;background:#26334c;display:grid;place-items:center;border-radius:7px;font-size:22px;font-weight:bold}
+.tile.filled{background:#347ce5}
+.memorygrid{display:grid;grid-template-columns:repeat(4,65px);gap:8px;justify-content:center;margin:20px}
+.memorycard{height:65px;width:65px;background:#347ce5;border:0;border-radius:8px;color:white;font-size:25px;cursor:pointer}
+.bigscore{font-size:65px;color:#70adff;margin:20px}
+#ticgrid{display:grid;grid-template-columns:repeat(3,90px);gap:7px;margin:20px auto}
+#ticgrid button{height:90px;font-size:35px;background:#26334c;color:white;border:0;border-radius:8px;cursor:pointer}
+@media(max-width:600px){header{padding:12px 4%;height:auto;flex-wrap:wrap}nav{gap:12px}.hero,main{padding:35px 20px}.window{padding:12px}.gamehead{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">GAME<span>VAULT</span></div>
+ <nav>
+  <button onclick="showPage('all')">Home</button>
+  <button onclick="showPage('favorites')">Favorites ★</button>
+  <button onclick="showPage('recent')">Recently Played</button>
+ </nav>
+</header>
+
+<section class="hero">
+ <h1>YOUR NEXT<br><span>GAME STARTS HERE.</span></h1>
+ <p>Discover games. Play games. Have fun.</p>
+ <input id="search" class="search" placeholder="Search games..." oninput="render()">
+</section>
+
+<main>
+ <div class="section-head">
+  <h2 id="heading">Explore Games</h2>
+  <span id="count" style="color:#aab5cc"></span>
+ </div>
+ <div class="filters">
+  <button class="active" onclick="filter('All',this)">All Games</button>
+  <button onclick="filter('Arcade',this)">Arcade</button>
+  <button onclick="filter('Puzzle',this)">Puzzle</button>
+  <button onclick="filter('Action',this)">Action</button>
+  <button onclick="filter('Casual',this)">Casual</button>
+ </div>
+ <div class="games" id="games"></div>
+</main>
+
+<footer>GAMEVAULT © 2026 | Built for gamers.</footer>
+
+<div class="modal" id="modal">
+ <div class="window">
+  <div class="gamehead">
+   <h2 id="gameTitle">Game</h2>
+   <div class="actions">
+    <button onclick="fullscreen()">Fullscreen</button>
+    <button onclick="closeGame()">Close ✕</button>
+   </div>
+  </div>
+  <div id="gameArea"></div>
+  <div id="controls"></div>
+ </div>
+</div>
+
+<script>
+const library=[
+ {id:'snake',name:'Snake',cat:'Arcade',emoji:'🐍',color:'#174735',desc:'Eat food and grow longer.'},
+ {id:'2048',name:'2048',cat:'Puzzle',emoji:'🔢',color:'#473b70',desc:'Combine numbers to reach 2048.'},
+ {id:'memory',name:'Memory Match',cat:'Puzzle',emoji:'🧠',color:'#713c55',desc:'Find matching pairs.'},
+ {id:'clicker',name:'Cookie Clicker',cat:'Casual',emoji:'🍪',color:'#754c27',desc:'Click cookies and collect points.'},
+ {id:'reaction',name:'Reaction Test',cat:'Arcade',emoji:'⚡',color:'#284b77',desc:'Test your reaction speed.'},
+ {id:'tictactoe',name:'Tic Tac Toe',cat:'Casual',emoji:'⭕',color:'#345d66',desc:'Challenge yourself to a classic game.'}
+];
+
+let favorites=JSON.parse(localStorage.getItem('gvfav')||'[]');
+let recent=JSON.parse(localStorage.getItem('gvrecent')||'[]');
+let currentCategory='All';
+let currentPage='all';
+let cleanup=null;
+
+function render(){
+ const query=document.getElementById('search').value.toLowerCase();
+ let list=library.filter(g=>{
+  return (currentCategory==='All'||g.cat===currentCategory)&&
+   (g.name.toLowerCase().includes(query)||g.desc.toLowerCase().includes(query))&&
+   (currentPage==='all'||(currentPage==='favorites'&&favorites.includes(g.id))||(currentPage==='recent'&&recent.includes(g.id)));
+ });
+ document.getElementById('count').textContent=list.length+' games';
+ document.getElementById('games').innerHTML=list.length?list.map(g=>`
+ <div class="card" onclick="play('${g.id}')">
+  <div class="art" style="background:${g.color}">${g.emoji}</div>
+  <div class="info">
+   <h3>${g.name}</h3>
+   <p>${g.desc}</p>
+   <div class="info-bottom">
+    <span class="play">PLAY NOW →</span>
+    <button class="star" onclick="favorite(event,'${g.id}')">${favorites.includes(g.id)?'★':'☆'}</button>
+   </div>
+  </div>
+ </div>`).join(''):'<p class="empty">No games found here. Try another category!</p>';
+}
+
+function filter(cat,button){
+ currentCategory=cat;
+ currentPage='all';
+ document.getElementById('heading').textContent=cat==='All'?'Explore Games':cat+' Games';
+ document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+ button.classList.add('active');
+ render();
+}
+
+function showPage(page){
+ currentPage=page;
+ currentCategory='All';
+ document.getElementById('search').value='';
+ document.getElementById('heading').textContent=page==='favorites'?'Your Favorites':page==='recent'?'Recently Played':'Explore Games';
+ document.querySelectorAll('.filters button').forEach((b,i)=>b.classList.toggle('active',i===0));
+ render();
+}
+
+function favorite(e,id){
+ e.stopPropagation();
+ favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
+ localStorage.setItem('gvfav',JSON.stringify(favorites));
+ render();
+}
+
+function play(id){
+ closeGame();
+ const g=library.find(x=>x.id===id);
+ document.getElementById('gameTitle').textContent=g.name;
+ document.getElementById('modal').classList.add('open');
+ recent=[id,...recent.filter(x=>x!==id)].slice(0,15);
+ localStorage.setItem('gvrecent',JSON.stringify(recent));
+ if(id==='snake')snake();
+ if(id==='2048')game2048();
+ if(id==='memory')memory();
+ if(id==='clicker')clicker();
+ if(id==='reaction')reaction();
+ if(id==='tictactoe')tic();
+}
+
+function closeGame(){
+ if(cleanup)cleanup();
+ cleanup=null;
+ document.getElementById('modal').classList.remove('open');
+}
+
+function fullscreen(){
+ document.querySelector('.window').requestFullscreen?.();
+}
+
+/* SNAKE */
+function snake(){
+ const area=document.getElementById('gameArea');
+ area.innerHTML='<canvas id="snakeCanvas" width="400" height="400"></canvas><h3 id="snakeScore">Score: 0</h3>';
+ document.getElementById('controls').textContent='Use WASD or arrow keys. Press Enter to restart.';
+ const c=document.getElementById('snakeCanvas'),ctx=c.getContext('2d');
+ let body,food,dir,next,score,over,timer;
+ function reset(){
+  clearInterval(timer);
+  body=[{x:10,y:10}];food={x:15,y:10};
+  dir={x:1,y:0};next={x:1,y:0};score=0;over=false;
+  timer=setInterval(update,110);draw();
+ }
+ function draw(){
+  ctx.fillStyle='#101a22';ctx.fillRect(0,0,400,400);
+  ctx.fillStyle='#65a6ff';body.forEach(p=>ctx.fillRect(p.x*20+1,p.y*20+1,18,18));
+  ctx.fillStyle='#ff6868';ctx.fillRect(food.x*20+3,food.y*20+3,14,14);
+  document.getElementById('snakeScore').textContent='Score: '+score;
+ }
+ function update(){
+  if(over)return;
+  dir=next;
+  let h={x:body[0].x+dir.x,y:body[0].y+dir.y};
+  if(h.x<0||h.x>=20||h.y<0||h.y>=20||body.some(p=>p.x===h.x&&p.y===h.y)){
+   over=true;clearInterval(timer);
+   document.getElementById('snakeScore').textContent='Game Over! Score: '+score+' - Press Enter.';
+   return;
+  }
+  body.unshift(h);
+  if(h.x===food.x&&h.y===food.y){
+   score+=10;
+   do{food={x:Math.floor(Math.random()*20),y:Math.floor(Math.random()*20)}}while(body.some(p=>p.x===food.x&&p.y===food.y));
+  }else body.pop();
+  draw();
+ }
+ function key(e){
+  let m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+  if(e.key==='Enter'&&over){reset();return}
+  if(m[e.key]){
+   e.preventDefault();let v=m[e.key];
+   if(v[0]!==-dir.x||v[1]!==-dir.y)next={x:v[0],y:v[1]};
+  }
+ }
+ window.addEventListener('keydown',key);
+ reset();
+ cleanup=()=>{clearInterval(timer);window.removeEventListener('keydown',key)};
+}
+
+/* 2048 */
+function game2048(){
+ document.getElementById('gameArea').innerHTML='<div><h2 id="score">Score: 0</h2><div class="grid2048" id="board"></div><button class="action" onclick="game2048()">Restart</button></div>';
+ document.getElementById('controls').textContent='Use your arrow keys to move the tiles.';
+ let b=Array(16).fill(0),score=0,ended=false;
+ function spawn(){
+  let e=b.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
+  if(e.length)b[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4;
+ }
+ function draw(){
+  document.getElementById('board').innerHTML=b.map(v=>`<div class="tile ${v?'filled':''}">${v||''}</div>`).join('');
+  document.getElementById('score').textContent='Score: '+score;
+ }
+ function move(key){
+  if(ended)return;
+  let old=b.join(',');
+  let n=b.slice();
+  for(let line=0;line<4;line++){
+   let ix=[];
+   for(let i=0;i<4;i++){
+    if(key==='ArrowLeft')ix.push(line*4+i);
+    if(key==='ArrowRight')ix.push(line*4+3-i);
+    if(key==='ArrowUp')ix.push(i*4+line);
+    if(key==='ArrowDown')ix.push((3-i)*4+line);
+   }
+   let vals=ix.map(i=>b[i]).filter(Boolean),merged=[];
+   for(let i=0;i<vals.length;i++){
+    if(vals[i]===vals[i+1]){merged.push(vals[i]*2);score+=vals[i]*2;i++}
+    else merged.push(vals[i]);
+   }
+   while(merged.length<4)merged.push(0);
+   ix.forEach((idx,i)=>n[idx]=merged[i]);
+  }
+  if(old!==n.join(',')){
+   b=n;spawn();draw();
+   if(!b.includes(0)&&!canMove()){
+    ended=true;
+    document.getElementById('controls').textContent='No more moves! Restart to play again.';
+   }
+  }
+ }
+ function canMove(){
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+   let i=r*4+c;
+   if(c<3&&b[i]===b[i+1])return true;
+   if(r<3&&b[i]===b[i+4])return true;
+  }
+  return false;
+ }
+ function key(e){
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key)}
+ }
+ window.addEventListener('keydown',key);
+ spawn();spawn();draw();
+ cleanup=()=>window.removeEventListener('keydown',key);
+}
+
+/* MEMORY */
+function memory(){
+ document.getElementById('gameArea').innerHTML='<div><h2 id="memoryScore">Find the pairs!</h2><div class="memorygrid" id="memoryGrid"></div></div>';
+ document.getElementById('controls').textContent='Click two cards to find matching pairs.';
+ let symbols=['🍎','🚀','🐱','⚽','🎮','🌟','🍕','🐸'];
+ let cards=[...symbols,...symbols].sort(()=>Math.random()-.5);
+ let flipped=[],matched=[],moves=0,locked=false;
+ function draw(){
+  document.getElementById('memoryGrid').innerHTML=cards.map((v,i)=>`<button class="memorycard" data-i="${i}">${matched.includes(i)||flipped.includes(i)?v:'?'}</button>`).join('');
+  document.getElementById('memoryScore').textContent=matched.length===16?'YOU WON! Moves: '+moves:'Moves: '+moves+' | Pairs: '+matched.length/2+'/8';
+  document.querySelectorAll('.memorycard').forEach(el=>el.onclick=()=>flip(Number(el.dataset.i)));
+ }
+ function flip(i){
+  if(locked||matched.includes(i)||flipped.includes(i))return;
+  flipped.push(i);
+  if(flipped.length===2){
+   moves++;
+   if(cards[flipped[0]]===cards[flipped[1]]){matched.push(...flipped);flipped=[]}
+   else{
+    locked=true;draw();
+    setTimeout(()=>{flipped=[];locked=false;draw()},750);
+    return;
+   }
+  }
+  draw();
+ }
+ draw();
+ cleanup=()=>{};
+}
+
+/* COOKIE CLICKER */
+function clicker(){
+ document.getElementById('gameArea').innerHTML='<div><h2>Cookie Clicker</h2><div class="bigscore" id="cookies">0</div><button class="action" id="cookie" style="font-size:75px;background:none">🍪</button><p id="cps">Cookies per click: 1</p><br><button class="action" id="upgrade">Upgrade - 10 cookies</button></div>';
+ document.getElementById('controls').textContent='Click the cookie to collect cookies. Buy upgrades to earn more!';
+ let count=0,power=1,cost=10;
+ const score=document.getElementById('cookies');
+ const button=document.getElementById('cookie');
+ const upgrade=document.getElementById('upgrade');
+ function draw(){
+  score.textContent=Math.floor(count);
+  document.getElementById('cps').textContent='Cookies per click: '+power;
+  upgrade.textContent='Upgrade - '+cost+' cookies';
+ }
+ button.onclick=()=>{count+=power;draw()};
+ upgrade.onclick=()=>{
+  if(count>=cost){count-=cost;power++;cost=Math.floor(cost*1.8);draw()}
+  else document.getElementById('cps').textContent='Not enough cookies!';
+ };
+ draw();
+ cleanup=()=>{};
+}
+
+/* REACTION TEST */
+function reaction(){
+ document.getElementById('gameArea').innerHTML='<div><h2 id="reactionTitle">Reaction Test</h2><button class="action" id="reactionButton" style="padding:35px;font-size:22px;margin:20px">Start</button><h3 id="reactionResult"></h3></div>';
+ document.getElementById('controls').textContent='Wait for the green screen, then click as quickly as possible.';
+ let state='idle',start=0,timer=null;
+ const btn=document.getElementById('reactionButton');
+ btn.onclick=()=>{
+  if(state==='idle'||state==='done'){
+   state='waiting';btn.style.background='#a23c45';btn.textContent='Wait for green...';
+   document.getElementById('reactionResult').textContent='';
+   timer=setTimeout(()=>{
+    state='ready';start=performance.now();btn.style.background='#239b62';btn.textContent='CLICK NOW!';
+   },1000+Math.random()*3000);
+  }else if(state==='waiting'){
+   clearTimeout(timer);state='done';
+   btn.textContent='Too early! Try again';btn.style.background='#a23c45';
+  }else if(state==='ready'){
+   let time=Math.round(performance.now()-start);state='done';
+   btn.style.background='#347ce5';btn.textContent='Try again';
+   document.getElementById('reactionResult').textContent=time+' milliseconds!';
+  }
+ };
+ cleanup=()=>clearTimeout(timer);
+}
+
+/* TIC TAC TOE */
+function tic(){
+ document.getElementById('gameArea').innerHTML='<div><h2 id="ticStatus">X goes first</h2><div id="ticgrid"></div><button class="action" id="ticRestart">Restart</button></div>';
+ document.getElementById('controls').textContent='Play against a friend on the same device.';
+ let board=Array(9).fill(''),turn='X',over=false;
+ const grid=document.getElementById('ticgrid');
+ function draw(){
+  grid.innerHTML=board.map((v,i)=>`<button data-i="${i}">${v}</button>`).join('');
+  grid.querySelectorAll('button').forEach(el=>el.onclick=()=>move(Number(el.dataset.i)));
+ }
+ function move(i){
+  if(over||board[i])return;
+  board[i]=turn;
+  let wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let winner=wins.some(line=>line.every(n=>board[n]===turn));
+  if(winner){over=true;document.getElementById('ticStatus').textContent=turn+' wins!'}
+  else if(board.every(Boolean)){over=true;document.getElementById('ticStatus').textContent='Draw!'}
+  else{turn=turn==='X'?'O':'X';document.getElementById('ticStatus').textContent=turn+' goes next'}
+  draw();
+ }
+ document.getElementById('ticRestart').onclick=()=>{board=Array(9).fill('');turn='X';over=false;document.getElementById('ticStatus').textContent='X goes first';draw()};
+ draw();cleanup=()=>{};
+}
+
+render();
+</script>
+</body>
+</html>
